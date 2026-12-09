@@ -18,7 +18,6 @@ import json
 import math
 import os
 import subprocess
-import sys
 from multiprocessing import Pool
 
 import numpy as np
@@ -259,42 +258,6 @@ def scrim(frame, cy, height, strength=0.55):
 
 
 # ---------------------------------------------------------------- adornos
-def star_sprite(r, color, glow=True):
-    S = 4
-    size = int(r * 2 + 40)
-    im = Image.new("RGBA", (size * S, size * S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    c = size * S / 2
-    pts = []
-    for i in range(10):
-        ang = -math.pi / 2 + i * math.pi / 5
-        rr = r * S if i % 2 == 0 else r * S * 0.42
-        pts.append((c + rr * math.cos(ang), c + rr * math.sin(ang)))
-    d.polygon(pts, fill=color + (255,))
-    im = im.resize((size, size), Image.LANCZOS)
-    if glow:
-        g = Image.new("RGBA", im.size, color + (0,))
-        g.putalpha(im.split()[3].filter(ImageFilter.GaussianBlur(7)).point(lambda v: int(v * 0.8)))
-        im = Image.alpha_composite(g, im)
-    return rgba_f(im)
-
-
-def draw_stars(frame, t, t0, cx, cy, radius, sprite, rot_speed=0.06):
-    """Corona de doce estrellas (Ap 12,1): aparecen una a una y giran lento."""
-    h, w = sprite.shape[:2]
-    for i in range(12):
-        ti = t0 + i * 0.07
-        p = ease_out((t - ti) / 0.5)
-        if p <= 0:
-            continue
-        ang = -math.pi / 2 + i * 2 * math.pi / 12 + (t - t0) * rot_speed
-        tw = 0.85 + 0.15 * math.sin(t * 3.1 + i * 1.7)
-        x = cx + radius * math.cos(ang) - w / 2
-        y = cy + radius * math.sin(ang) - h / 2
-        paste(frame, sprite, x, y, p * tw)
-    return frame
-
-
 def make_frame_overlay():
     """Marco dorado fino + sello del logo en la esquina superior derecha.
     El sello queda bajo y=285 para verse también en el recorte 4:5 del feed,
@@ -442,52 +405,6 @@ def host_sprite(d=30, color=GOLD):
     return rgba_f(Image.alpha_composite(g, im))
 
 
-def rays_sprite(R=460, n=30, seed=3):
-    """Rayos de luz radiales (aditivos) para la hostia en el clímax."""
-    rng = np.random.default_rng(seed)
-    y, x = np.mgrid[-R:R + 1, -R:R + 1].astype(np.float32)
-    r = np.sqrt(x ** 2 + y ** 2) + 1e-3
-    th = np.arctan2(y, x)
-    acc = np.zeros_like(r)
-    for _ in range(n):
-        a0 = rng.uniform(-math.pi, math.pi)
-        wd = rng.uniform(0.012, 0.035)
-        ln = rng.uniform(0.45, 1.0) * R
-        dth = np.angle(np.exp(1j * (th - a0)))
-        acc += np.exp(-(dth / wd) ** 2) * np.exp(-r / (ln * 0.45)) * rng.uniform(0.5, 1.0)
-    bloom = np.exp(-(r / 34) ** 2) * 1.2 + np.exp(-(r / 110) ** 2) * 0.35
-    a = np.clip(acc * 0.9 + bloom, 0, 1.6)
-    out = np.zeros(r.shape + (4,), np.float32)
-    out[..., 0], out[..., 1], out[..., 2] = 1.0, 0.93, 0.72
-    out[..., 3] = a
-    return out
-
-
-def add_light(frame, sp, cx, cy, k):
-    if k <= 0.01:
-        return frame
-    h, w = sp.shape[:2]
-    x0, y0 = int(cx - w / 2), int(cy - h / 2)
-    xs, ys, xe, ye = max(x0, 0), max(y0, 0), min(x0 + w, W), min(y0 + h, H)
-    if xe <= xs or ye <= ys:
-        return frame
-    s = sp[ys - y0:ye - y0, xs - x0:xe - x0]
-    frame[ys:ye, xs:xe] += s[..., :3] * s[..., 3:4] * k
-    return frame
-
-
-def kb_point(src, a, b, p, px, py):
-    """Dónde cae un punto de la foto (normalizado) en el cuadro, siguiendo el Ken Burns."""
-    p = ease(p) * 0.85 + p * 0.15
-    cx, cy, z = lerp(a[0], b[0], p), lerp(a[1], b[1], p), lerp(a[2], b[2], p)
-    sw, sh = src.size
-    base = max(W / sw, H / sh)
-    cw, ch = W / (base * z), H / (base * z)
-    x0 = min(max(cx * sw - cw / 2, 0), sw - cw)
-    y0 = min(max(cy * sh - ch / 2, 0), sh - ch)
-    return (px * sw - x0) * base * z, (py * sh - y0) * base * z
-
-
 def make_vignette():
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     r = np.sqrt(((x - W / 2) / (W * 0.62)) ** 2 + ((y - H * 0.47) / (H * 0.6)) ** 2)
@@ -610,13 +527,11 @@ def load_resources():
     G["chalice"] = chalice_sprite(190)
     G["chalice_s"] = chalice_sprite(118)
     G["host"] = host_sprite(30)
-    G["rays"] = rays_sprite()
+
     G["vignette"] = make_vignette()
     G["grain"] = make_grain()
     G["leak"] = make_leak()
     G["particles"] = Particles()
-    G["star"] = star_sprite(15, GOLD)
-    G["star_big"] = star_sprite(19, GOLD)
     build_texts()
     build_cards()
     G["end_bg"] = make_end_bg()
@@ -650,7 +565,6 @@ def build_texts():
     T["luz_ref"] = text_block([("MT 5, 14", F(MS, 30, 600), GOLD, 10, 0)])
     T["pan"] = text_block([("«Yo soy", F(PFI, 96, 600), WHITE, 0, 4), ("el pan de vida»", F(PFI, 96, 600), WHITE, 0, 0)])
     T["pan_ref"] = text_block([("JN 6, 35", F(MS, 30, 600), GOLD, 10, 0)])
-    T["amen"] = text_block([("Amén", F(GV, 250), WHITE, 0, 0)], glow=GOLD_DEEP, pad=80)
     T["savio"] = text_block([("«Mis amigos serán", F(PFI, 86, 600), WHITE, 0, 4),
                              ("Jesús y María»", F(PFI, 86, 600), WHITE, 0, 0)])
     T["savio_ref"] = text_block([("DOMINGO SAVIO · SU PRIMERA COMUNIÓN", F(MS, 25, 600), GOLD, 6, 0)])
@@ -673,19 +587,17 @@ def build_cards():
     G["card_nina"] = card_sprite(ph["nina_micro"], 440, border=12, rot=2.0)
     G["card_grupo"] = card_sprite(ph["grupo"].crop((70, 300, 1110, 805)), 980, border=14, rot=0)
     G["bg_bend"] = blurred_bg(ph["bendicion2"], 0.45, MARIAN)
-    G["bg_duo"] = blurred_bg(ph["nino_micro"], 0.42, MARIAN)
-    G["bg_grupo"] = blurred_bg(ph["grupo"], 0.38, NAVY)
+    G["bg_duo"] = blurred_bg(ph["nino_micro"], 0.42)
+    G["bg_grupo"] = blurred_bg(ph["grupo"], 0.38)
 
 
 def make_end_bg():
+    """Cierre sobre la iglesia (altar con la Inmaculada) desenfocada y oscurecida,
+    con un halo cálido detrás del logo: sin fondo azul."""
+    bg = blurred_bg(G["ph"]["altar_maria"], 0.36)
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
-    top = np.array(NAVY, np.float32) / 255
-    bot = np.array(MARIAN, np.float32) / 255 * 0.85
-    k = (y / H)[..., None]
-    bg = top * (1 - k) + bot * k
-    r = np.sqrt(((x - W / 2) / W) ** 2 + ((y - H * 0.36) / H) ** 2)[..., None]
-    bg = bg + np.exp(-(r / 0.28) ** 2) * np.array([0.16, 0.13, 0.07], np.float32)  # halo cálido
-    return bg
+    r = np.sqrt(((x - W / 2) / W) ** 2 + ((y - H * 0.33) / H) ** 2)[..., None]
+    return bg + np.exp(-(r / 0.26) ** 2) * np.array([0.10, 0.08, 0.03], np.float32)
 
 
 # ---------------------------------------------------------------- escenas
@@ -751,12 +663,10 @@ def build_scenes(bars, final_t, total):
         scrims=[(520, 580, 0.58)])))
 
     # 1 · Iglesia llena + Inmaculada + corona de 12 estrellas
-    def stars1(fr, t, p):
-        return draw_stars(fr, t, b[1] + 0.15, W / 2, 560, 118, G["star"])
     sc.append(Scene("nave", b[1], b[2], video_scene(
         "nave", 1.0, 1.08,
         texts=[Text(T["fiesta"], 780, b[1] + 0.45, b[2] - 0.3), Text(T["inmaculada"], 960, b[1] + 0.65, b[2] - 0.3)],
-        scrims=[(780, 900, 0.5)], extra=stars1)))
+        scrims=[(780, 900, 0.5)])))
 
     # 2 · Acercamiento a la imagen de la Inmaculada
     MARY_END = (0.20, 0.42, 1.95)
@@ -824,39 +734,21 @@ def build_scenes(bars, final_t, total):
                Text(T["pan"], 1305, b[9] + 0.4, b[10] - 0.25), Text(T["pan_ref"], 1470, b[9] + 0.8, b[10] - 0.25)],
         scrims=[(1270, 760, 0.62)])))
 
-    # 10 · CLÍMAX: la comunión + "Amén"
-    def spot(fr, t, p):
-        y, x = G["grid"]
-        cx, cy = W * 0.56, H * 0.36
-        r = np.sqrt(((x - cx) / 620) ** 2 + ((y - cy) / 800) ** 2)
-        m = 1 - 0.32 * ease(p) * np.clip(r - 0.35, 0, 1)
-        fr = fr * m[..., None]
-        hx, hy = kb_point(G["ph"]["comunion"], AMEN_A, AMEN_B, p, *HOST_PT)
-        k = 0.42 * ease_out((t - b[10] - 0.25) / 1.0) * (0.9 + 0.1 * math.sin(t * 4.0))
-        fr = add_light(fr, G["rays"], hx, hy, k)
-        return G["particles"].draw(fr, t, 0.9)
-    AMEN_A, AMEN_B = (0.5, 0.5, 1.0), (0.57, 0.38, 1.42)
-    HOST_PT = (432 / 721, 590 / 1280)  # copón con las hostias, junto a la boca de la niña
-    sc.append(Scene("amen", b[10], b[11], photo_scene(
-        "comunion", AMEN_A, AMEN_B,
-        texts=[Text(T["amen"], 470, b[10] + 0.45, b[11] - 0.25, mode="wipe", dur=1.1)],
-        scrims=[(470, 460, 0.5)], extra=spot)))
-
-    # 11 · Alegría salesiana: dúo de fotos + Domingo Savio
+    # 10 · Alegría salesiana: dúo de fotos + Domingo Savio
     def fn_duo(s, t, p):
         fr = G["bg_duo"].copy()
         fr = watermark(fr, p)
         fr = G["particles"].draw(fr, t, 0.6)
         for i, (key, x0) in enumerate((("card_nino", 300), ("card_nina", 780))):
             cs = G[key]
-            pp = ease_out((t - b[11] - 0.12 * i + 0.1) / 0.55)
-            drift = 10 * math.sin((t - b[11]) * 0.9 + i)
+            pp = ease_out((t - b[10] - 0.12 * i + 0.1) / 0.55)
+            drift = 10 * math.sin((t - b[10]) * 0.9 + i)
             fr = paste(fr, cs, x0 - cs.shape[1] / 2, 260 + 60 * (1 - pp) + drift, min(1, pp * 1.4))
-        for tx in (Text(T["savio"], 1300, b[11] + 0.55, b[12] - 0.25),
-                   Text(T["savio_ref"], 1450, b[11] + 0.95, b[12] - 0.25)):
+        for tx in (Text(T["savio"], 1300, b[10] + 0.55, b[11] - 0.25),
+                   Text(T["savio_ref"], 1450, b[10] + 0.95, b[11] - 0.25)):
             fr = tx.draw(fr, t)
         return fr
-    sc.append(Scene("duo", b[11], b[12], fn_duo))
+    sc.append(Scene("duo", b[10], b[11], fn_duo))
 
     # 12 · Foto grupal sobre el acorde final
     def fn_grupo(s, t, p):
@@ -881,7 +773,6 @@ def build_scenes(bars, final_t, total):
         fr = G["particles"].draw(fr, t, 0.9)
         t0 = END_CARD
         LC = (W / 2, 610)
-        fr = draw_stars(fr, t, t0 + 0.55, LC[0], LC[1], 262, G["star_big"], rot_speed=0.05)
         # logo: aparece con leve escala y un brillo que lo recorre
         q = ease_out((t - t0 - 0.05) / 0.9)
         if q > 0:
@@ -914,8 +805,8 @@ def build_scenes(bars, final_t, total):
     tr = {
         b[1]: ("zoom", 0.42), b[2]: ("leak", 0.8), b[3]: ("dissolve", 0.25), b[4]: ("leak", 0.7),
         b[5]: ("zoom", 0.4), half(5): ("whip", 0.34), b[6]: ("whipv", 0.34), half(6): ("whip", 0.34),
-        b[7]: ("leak", 0.6), b[8]: ("zoom", 0.4), b[9]: ("dissolve", 0.6), b[10]: ("flash", 0.55),
-        b[11]: ("leak", 0.6), final_t: ("flashgold", 0.7), END_CARD: ("dissolve", 1.0),
+        b[7]: ("leak", 0.6), b[8]: ("zoom", 0.4), b[9]: ("dissolve", 0.6), b[10]: ("leak", 0.6),
+        final_t: ("flashgold", 0.7), END_CARD: ("dissolve", 1.0),
     }
     return sc, tr, END_CARD
 
@@ -1062,6 +953,10 @@ def main():
 
     tl = json.load(open(ARGS.timeline))
     bars, final_t = tl["bars"], tl["final"]
+    # Se quita el compás 11 (la escena del "Amén"): todo lo posterior se adelanta
+    cut = bars[11] - bars[10]
+    bars = bars[:10] + [x - cut for x in bars[11:]]
+    final_t -= cut
     total = round(final_t + 8.0, 2)
     G["total"] = total
     print("cargando recursos…", flush=True)
