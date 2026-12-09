@@ -2,14 +2,17 @@
 
 ## Versión principal
 
-Un 8 de diciembre de 1841, Don Bosco comenzó su Oratorio con un joven y un Avemaría.
-185 años después, en la fiesta de la Inmaculada Concepción, nuestros estudiantes recibieron a Jesús por primera vez. 🤍💙
+Recibieron a Jesús por primera vez, bajo el manto de María Inmaculada. 🤍💙
 
-Gracias a sus familias, catequistas y a toda la comunidad que los acompañó en este camino de fe.
+Un 8 de diciembre de 1841, Don Bosco comenzó su Oratorio con un joven y un Avemaría. 185 años después, en la fiesta de la Inmaculada Concepción, nuestros estudiantes celebraron su Primera Comunión.
 
-María Inmaculada, ruega por nosotros.
+Que su propósito sea el mismo de Domingo Savio el día de su Primera Comunión: «Mis amigos serán Jesús y María».
 
-#OratorioDonBosco #PrimeraComunión #InmaculadaConcepción #DonBosco #Salesianos #MaríaInmaculada #Santiago
+Gracias a las familias, catequistas y a toda la comunidad que los acompañó en este camino de fe.
+
+María Inmaculada, ruega por nosotros. 🙏
+
+#OratorioDonBosco #PrimeraComunión #InmaculadaConcepción #DonBosco #Salesianos
 
 ## Versión corta (si se publica también en historias)
 
