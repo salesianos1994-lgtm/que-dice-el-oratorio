@@ -523,7 +523,7 @@ def load_resources():
     G["bug"] = make_bug()
     G["overlay"] = make_frame_overlay()
     G["watermark"] = logo_sprite("mono", 1180, tint=BRAND_YELLOW, alpha=0.065)
-    G["logo_end"] = logo_sprite("full", 400, glow=(80, 70, 0))
+    G["logo_cover"] = logo_sprite("full", 200, glow=(80, 70, 0))
     G["chalice"] = chalice_sprite(190)
     G["chalice_s"] = chalice_sprite(118)
     G["host"] = host_sprite(30)
@@ -534,7 +534,6 @@ def load_resources():
     G["particles"] = Particles()
     build_texts()
     build_cards()
-    G["end_bg"] = make_end_bg()
 
 
 def F(name, size, w=None):
@@ -571,11 +570,8 @@ def build_texts():
     T["pc_script"] = text_block([("Primera Comunión", F(GV, 132), GOLD, 0, 0)], glow=(110, 80, 15))
     T["pc_year"] = text_block([("2 0 2 6", F(MS, 40, 600), WHITE, 6, 0)])
     T["gracias"] = text_block([("Gracias, familias, por caminar con ellos.", F(CGI, 52, 600), WHITE, 0, 0)])
-    T["end_odb"] = text_block([("COLEGIO ORATORIO DON BOSCO", F(MS, 33, 700), IVORY, 7, 0)], shadow=False)
-    T["end_stgo"] = text_block([("SANTIAGO · CHILE", F(MS, 25, 600), GOLD, 10, 0)], shadow=False)
-    T["end_ruega"] = text_block([("María Inmaculada,", F(GV, 88), GOLD, 0, 0), ("ruega por nosotros", F(GV, 88), GOLD, 0, 0)],
-                                shadow=False, glow=(60, 50, 0))
-    T["end_tag"] = text_block([("PRIMERAS COMUNIONES 2026", F(MS, 27, 600), IVORY, 7, 0)], shadow=False)
+    T["cover_fiesta"] = text_block([("Fiesta de la Inmaculada Concepción", F(CGI, 54, 600), IVORY, 0, 0)])
+    T["cover_colegio"] = text_block([("COLEGIO ORATORIO DON BOSCO · SANTIAGO", F(MS, 25, 600), GOLD, 6, 0)])
     G["T"] = T
 
 
@@ -589,15 +585,6 @@ def build_cards():
     G["bg_bend"] = blurred_bg(ph["bendicion2"], 0.45, MARIAN)
     G["bg_duo"] = blurred_bg(ph["nino_micro"], 0.42)
     G["bg_grupo"] = blurred_bg(ph["grupo"], 0.38)
-
-
-def make_end_bg():
-    """Cierre sobre la iglesia (altar con la Inmaculada) desenfocada y oscurecida,
-    con un halo cálido detrás del logo: sin fondo azul."""
-    bg = blurred_bg(G["ph"]["altar_maria"], 0.36)
-    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
-    r = np.sqrt(((x - W / 2) / W) ** 2 + ((y - H * 0.33) / H) ** 2)[..., None]
-    return bg + np.exp(-(r / 0.26) ** 2) * np.array([0.10, 0.08, 0.03], np.float32)
 
 
 # ---------------------------------------------------------------- escenas
@@ -750,63 +737,44 @@ def build_scenes(bars, final_t, total):
         return fr
     sc.append(Scene("duo", b[10], b[11], fn_duo))
 
-    # 12 · Foto grupal sobre el acorde final
+    # 11 · Foto grupal que se convierte en la PORTADA FINAL:
+    #      título + foto grupal + logo del colegio + Inmaculada (sin fondo azul ni estrellas)
     def fn_grupo(s, t, p):
         fr = G["bg_grupo"].copy()
-        fr = watermark(fr, p)
+        fr = watermark(fr, p, 1 - ease((t - END_CARD + 0.4) / 0.8))
         fr = G["particles"].draw(fr, t, 1.0)
         cs = G["card_grupo"]
         pp = ease_out((t - final_t + 0.2) / 0.8)
-        sp = cs  # tarjeta fija; el movimiento lo da la deriva vertical
-        fr = paste(fr, sp, W / 2 - sp.shape[1] / 2, 930 - sp.shape[0] / 2 + 30 * (1 - pp) - 14 * p, min(1, pp * 1.3))
-        for tx in (Text(G["chalice_s"], 372, final_t + 0.2, END_CARD - 0.3),
-                   Text(T["pc_script"], 505, final_t + 0.3, END_CARD - 0.3),
-                   Text(T["pc_year"], 618, final_t + 0.6, END_CARD - 0.3),
-                   Text(T["gracias"], 1270, final_t + 1.0, END_CARD - 0.3)):
+        dy = 135 * ease((t - END_CARD + 0.35) / 0.8)  # baja todo para dar lugar al logo
+        fr = paste(fr, cs, W / 2 - cs.shape[1] / 2, 930 + dy - cs.shape[0] / 2 + 30 * (1 - pp) - 10 * p, min(1, pp * 1.3))
+        for tx in (Text(G["chalice_s"], 372, final_t + 0.2, END_CARD - 0.4),
+                   Text(T["pc_script"], 505 + dy, final_t + 0.3, 99),
+                   Text(T["pc_year"], 618 + dy, final_t + 0.6, 99),
+                   Text(T["gracias"], 1270, final_t + 1.0, END_CARD - 0.4),
+                   Text(T["cover_fiesta"], 1390, END_CARD + 0.45, 99),
+                   Text(T["cover_colegio"], 1458, END_CARD + 0.65, 99)):
             fr = tx.draw(fr, t)
-        return fr
-    sc.append(Scene("grupo", final_t, END_CARD, fn_grupo))
-
-    # 13 · Cierre institucional
-    def fn_end(s, t, p):
-        fr = G["end_bg"].copy()
-        fr = G["particles"].draw(fr, t, 0.9)
-        t0 = END_CARD
-        LC = (W / 2, 610)
-        # logo: aparece con leve escala y un brillo que lo recorre
-        q = ease_out((t - t0 - 0.05) / 0.9)
+        # logo oficial arriba, con un brillo que lo recorre al aparecer
+        q = ease_out((t - END_CARD - 0.1) / 0.7)
         if q > 0:
-            lg = G["logo_end"]
-            sc_ = 0.9 + 0.1 * q
-            sp = lg
-            if sc_ < 0.999:
-                im = Image.fromarray((lg * 255).astype(np.uint8), "RGBA")
-                im = im.resize((int(im.width * sc_), int(im.height * sc_)), Image.BICUBIC)
-                sp = rgba_f(im)
-            ts = (t - t0 - 1.0) / 0.9
+            sp = G["logo_cover"]
+            ts = (t - END_CARD - 0.7) / 0.9
             if 0 < ts < 1:
                 sp = sp.copy()
                 hh, ww = sp.shape[:2]
                 yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32)
-                band = np.exp(-(((xx + yy * 0.6) - lerp(-200, ww + hh * 0.6 + 200, ts)) / 60) ** 2)
+                band = np.exp(-(((xx + yy * 0.6) - lerp(-120, ww + hh * 0.6 + 120, ts)) / 40) ** 2)
                 sp[..., :3] = np.clip(sp[..., :3] + band[..., None] * 0.7, 0, 1)
-            fr = paste(fr, sp, LC[0] - sp.shape[1] / 2, LC[1] - sp.shape[0] / 2, q)
-        for tx in (Text(T["end_odb"], 955, t0 + 0.6, 99),
-                   Text(T["end_stgo"], 1010, t0 + 0.8, 99),
-                   Text(T["end_ruega"], 1185, t0 + 1.1, 99, mode="wipe", dur=1.1),
-                   Text(G["host"], 1385, t0 + 1.7, 99, cx=W / 2 - T["end_tag"].shape[1] / 2 + 10),
-                   Text(T["end_tag"], 1385, t0 + 1.7, 99),
-                   Text(G["host"], 1385, t0 + 1.7, 99, cx=W / 2 + T["end_tag"].shape[1] / 2 - 10)):
-            fr = tx.draw(fr, t)
+            fr = paste(fr, sp, W / 2 - sp.shape[1] / 2, 392 - sp.shape[0] / 2 + 16 * (1 - q), q)
         return fr
-    sc.append(Scene("cierre", END_CARD, total, fn_end))
+    sc.append(Scene("portada", final_t, total, fn_grupo))
 
     # Transiciones: (tiempo, tipo, duración)
     tr = {
         b[1]: ("zoom", 0.42), b[2]: ("leak", 0.8), b[3]: ("dissolve", 0.25), b[4]: ("leak", 0.7),
         b[5]: ("zoom", 0.4), half(5): ("whip", 0.34), b[6]: ("whipv", 0.34), half(6): ("whip", 0.34),
         b[7]: ("leak", 0.6), b[8]: ("zoom", 0.4), b[9]: ("dissolve", 0.6), b[10]: ("leak", 0.6),
-        final_t: ("flashgold", 0.7), END_CARD: ("dissolve", 1.0),
+        final_t: ("flashgold", 0.7),
     }
     return sc, tr, END_CARD
 
@@ -910,10 +878,10 @@ def compose(t):
         a = ov[..., 3:4] * k
         fr = fr * (1 - a) + ov[..., :3] * a
     fr = fr + G["grain"][int(t * FPS) % len(G["grain"])]
-    # fundido final corto (el Reel se repite en bucle)
+    # fundido final muy corto: la portada queda en pantalla hasta el final
     total = G["total"]
-    if t > total - 0.6:
-        fr = fr * (1 - ease((t - (total - 0.6)) / 0.6))
+    if t > total - 0.3:
+        fr = fr * (1 - ease((t - (total - 0.3)) / 0.3))
     return (np.clip(fr, 0, 1) * 255).astype(np.uint8)
 
 
