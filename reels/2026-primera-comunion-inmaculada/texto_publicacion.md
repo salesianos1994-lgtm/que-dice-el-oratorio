@@ -23,5 +23,5 @@ Primeras Comuniones 2026 · Colegio Oratorio Don Bosco
 
 - Confirmar que todas las familias de estudiantes reconocibles autorizaron el uso de imagen en redes (sobre todo la niña que comulga, el niño y la niña con micrófono y la foto grupal).
 - Si no hubo catequistas, cambiar "catequistas" por "profesores" o quitar la palabra.
-- Portada: elegir en la app el cuadro de 0:02 (comunión + "Recibir a Jesús por primera vez"); el título queda dentro del recorte 3:4 de la grilla.
+- Portada: subir `salida/PORTADA_v4_primera_comunion_2026.jpg` (logo + "Primera Comunión 2026" + foto grupal), que es el último cuadro del video.
 - Música: el video va sin audio. Los cortes caen cada 3,33 s (72 bpm): elegir en Instagram un audio lento (instrumental de piano o un Ave María) y ajustar el inicio para que un tiempo fuerte coincida con el primer corte (0:03).
