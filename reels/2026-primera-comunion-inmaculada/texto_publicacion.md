@@ -20,5 +20,5 @@ Primeras Comuniones 2026 · Colegio Oratorio Don Bosco
 
 - Confirmar que todas las familias de estudiantes reconocibles autorizaron el uso de imagen en redes (sobre todo la niña que comulga, el niño y la niña con micrófono y la foto grupal).
 - Si no hubo catequistas, cambiar "catequistas" por "profesores" o quitar la palabra.
-- Portada: usar `salida/portada.jpg` (el título queda dentro del recorte 3:4 de la grilla).
-- Música: la versión con música lleva una interpretación sintetizada del Preludio en Do mayor BWV 846 de J. S. Bach (dominio público, base del Ave María de Bach-Gounod). Si prefieren un audio de la biblioteca de Instagram, suban `salida/reel_sin_musica.mp4` y agreguen el audio en la app.
+- Portada: elegir en la app el cuadro de 0:02 (comunión + "Recibir a Jesús por primera vez"); el título queda dentro del recorte 3:4 de la grilla.
+- Música: el video va sin audio. Los cortes caen cada 3,33 s (72 bpm): elegir en Instagram un audio lento (instrumental de piano o un Ave María) y ajustar el inicio para que un tiempo fuerte coincida con el primer corte (0:03).
