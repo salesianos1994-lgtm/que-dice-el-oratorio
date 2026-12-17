@@ -1,0 +1,9 @@
+# Material con imágenes de menores: no se versiona (repositorio público)
+salida/
+*.mp4
+*.mov
+*.jpg
+*.jpeg
+*.png
+*.wav
+timeline.json
